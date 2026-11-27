@@ -5,7 +5,7 @@ Strip the metadata out of an image — EXIF, text chunks, profiles — and keep 
 ## Install
 
 ```sh
-pip install exifclean
+pip install git+https://github.com/Alfredo-ctrl/exifclean.git
 ```
 
 Needs Python 3.10+ and Pillow.
