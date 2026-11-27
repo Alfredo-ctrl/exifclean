@@ -60,6 +60,19 @@ class TestExifclean(unittest.TestCase):
             list(Image.open(out).getdata()),
         )
 
+    def test_clean_jpg_pixels_close(self):
+        # JPG is re-saved at quality 95, so pixels shift a little but stay close
+        src = self.dir / "photo.jpg"
+        img = Image.new("RGB", (60, 40))
+        img.putdata([(x * 4 % 256, y * 6 % 256, (x + y) % 256) for y in range(40) for x in range(60)])
+        img.save(src, quality=95, exif=_exif())
+        out = self.dir / "clean.jpg"
+        clean(src, output=out)
+        before = list(Image.open(src).getdata())
+        after = list(Image.open(out).getdata())
+        diffs = [abs(a - b) for px_a, px_b in zip(before, after) for a, b in zip(px_a, px_b)]
+        self.assertLess(max(diffs), 25)
+
     def test_orientation_is_applied(self):
         # orientation 6 means "rotate 90 clockwise", so the size must flip
         src = self._jpg(size=(30, 40), orientation=6)
@@ -78,6 +91,21 @@ class TestExifclean(unittest.TestCase):
         result = clean(src, output=out)
         self.assertGreaterEqual(result["removed_info_keys"], 1)
         self.assertEqual(read_metadata(out)["info"], {})
+
+    def test_clean_palette_png(self):
+        # palettized PNG: palette and transparency survive, pixels stay identical
+        src = self.dir / "pal.png"
+        img = Image.new("P", (16, 16))
+        img.putpalette([i % 256 for i in range(768)])
+        img.putdata([(x + y) % 256 for y in range(16) for x in range(16)])
+        img.save(src, transparency=0)
+        out = self.dir / "clean-pal.png"
+        result = clean(src, output=out)
+        self.assertEqual(result["removed_info_keys"], 0)
+        with Image.open(out) as cleaned:
+            self.assertEqual(cleaned.mode, "P")
+            self.assertEqual(cleaned.getpalette(), img.getpalette())
+            self.assertEqual(list(cleaned.getdata()), list(img.getdata()))
 
     def test_webp_roundtrip(self):
         src = self.dir / "clip.webp"
