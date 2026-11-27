@@ -5,14 +5,24 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "exifclean"
 version = "0.1.0"
-description = "Strip EXIF and other metadata from images. Small CLI built for AI agents."
+description = "Strip EXIF and other metadata from JPG, PNG and WebP images."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Alfredo Ramos"}]
 requires-python = ">=3.10"
+keywords = ["exif", "metadata", "images", "cli"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Utilities",
+]
 dependencies = [
     "Pillow>=10",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Alfredo-ctrl/exifclean"
+Repository = "https://github.com/Alfredo-ctrl/exifclean"
 
 [project.scripts]
 exifclean = "exifclean.cli:main"

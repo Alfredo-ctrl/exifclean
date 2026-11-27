@@ -1,6 +1,6 @@
 # exifclean
 
-Strip the metadata out of an image — EXIF, text chunks, profiles — and keep the pixels. A CLI built for AI agents: any agent can drive it — Muse, Antigravity, Codex, Claude Code, or a local model.
+Strip the metadata out of an image — EXIF, text chunks, profiles — and keep the pixels.
 
 ## Install
 
@@ -37,4 +37,4 @@ clean("photo.jpg", output="photo_clean.jpg")
 
 ## License
 
-MIT
+See [LICENSE](LICENSE).
