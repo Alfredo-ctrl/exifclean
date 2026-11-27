@@ -7,6 +7,9 @@ from PIL.ExifTags import TAGS
 
 _FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
 
+# keys Pillow fills in from the file format itself, not user metadata
+_FORMAT_INFO_KEYS = {"exif", "jfif", "jfif_version", "jfif_unit", "jfif_density", "dpi", "icc_profile", "transparency"}
+
 
 def _json_safe(value):
     # EXIF values come in all shapes, make them JSON-friendly
@@ -22,12 +25,12 @@ def _json_safe(value):
     if isinstance(value, (tuple, list)):
         return [_json_safe(v) for v in value]
     if hasattr(value, "numerator") and hasattr(value, "denominator"):
-        return float(value)  # IFDRational and friends
+        return float(value)
     return value
 
 
 def read_metadata(path):
-    """Everything Pillow knows about the file, as plain data."""
+    """Metadata of an image file as plain JSON-friendly data."""
     with Image.open(path) as img:
         img.load()
         meta = {
@@ -42,13 +45,17 @@ def read_metadata(path):
             meta["exif"][TAGS.get(tag_id, str(tag_id))] = _json_safe(value)
         for key, value in img.info.items():
             if key == "exif":
-                continue  # already in "exif" above
+                continue
             meta["info"][str(key)] = _json_safe(value)
         return meta
 
 
 def clean(path, output=None, in_place=False):
-    """Strip every bit of metadata, keep the pixels exactly as they look."""
+    """Strip every bit of metadata, keep the pixels as they look.
+
+    JPEG is re-saved at quality 95, so pixels stay close but not byte-identical.
+    PNG and WebP are lossless.
+    """
     if in_place and output:
         raise ValueError("pick one: --in-place or -o, not both")
     src = Path(path)
@@ -61,17 +68,17 @@ def clean(path, output=None, in_place=False):
         if fmt not in ("JPEG", "PNG", "WEBP"):
             raise ValueError(f"exifclean handles JPG, PNG and WebP, not {fmt or 'this file'}")
         removed_exif = len(img.getexif())
-        removed_info = len([k for k in img.info if k != "exif"])
+        removed_info = len([k for k in img.info if k not in _FORMAT_INFO_KEYS])
         # apply the orientation tag first, or the picture comes out sideways
         img = ImageOps.exif_transpose(img)
-        # rebuild from pixels only: no exif, no text chunks, no profiles
         fresh = Image.new(img.mode, img.size)
         if img.mode == "P" and img.getpalette():
             fresh.putpalette(img.getpalette())
         fresh.putdata(list(img.getdata()))
         if img.mode == "P" and "transparency" in img.info:
             fresh.info["transparency"] = img.info["transparency"]
-        fresh.save(output, format=fmt)
+        save_kwargs = {"quality": 95} if fmt == "JPEG" else {}
+        fresh.save(output, format=fmt, **save_kwargs)
         return {
             "output": str(output),
             "format": fmt,
