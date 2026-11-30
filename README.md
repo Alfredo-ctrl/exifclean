@@ -26,6 +26,18 @@ exifclean photo.jpg --in-place
 
 JPG, PNG and WebP. The orientation tag is applied before stripping, so the picture looks the same afterwards. Output is JSON, so it is easy to parse.
 
+## Example: photos before posting
+
+Phone photos carry the GPS coordinates of where they were taken, the camera model and the date. Before posting a photo to a class group or a Marketplace listing, check what it carries and strip it:
+
+```sh
+exifclean IMG_2041.jpg --list
+exifclean IMG_2041.jpg
+# -> IMG_2041_clean.jpg, same pixels, no location attached
+```
+
+What gets removed: GPS coordinates, camera make and model, date and time, PNG text chunks and embedded profiles. The pixels are untouched.
+
 ## Use it from Python
 
 ```python
